@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07041a">
+<title>Vexel ZIP Builder</title>
+<link rel="icon" href="./favicon.png">
+<link rel="stylesheet" href="./style.css">
+<style>
+.builder{max-width:1080px;margin:0 auto;padding:42px 24px 72px}
+.back{display:inline-flex;gap:8px;color:var(--muted);font-size:13px;margin-bottom:28px}
+.intro{max-width:720px;margin-bottom:28px}
+.intro h1{margin:10px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px}
+.panel h2{font-size:19px;margin-bottom:8px}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.field{min-width:0}
+.field label{margin-top:12px}
+.field input,.field textarea,.field select{min-height:46px}
+.field textarea{min-height:88px}
+.checks{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.check{display:flex;align-items:center;gap:8px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:13px}
+.check input{width:16px;height:16px;min-height:0;accent-color:var(--accent)}
+.preview-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#050a14;border:1px solid var(--border);border-radius:12px;padding:16px;min-height:340px;color:#c7d7f4;font:12px/1.6 ui-monospace,monospace}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.actions button{min-height:46px}
+.primary{background:var(--accent);color:#101b31;border:0;font-weight:700}
+.note{font-size:12px;line-height:1.6;margin-top:14px}
+.required{color:var(--accent)}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.builder{padding:28px 16px 56px}.field-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="builder">
+<a class="back" href="./index.html">← Back to Vexel</a>
+<div class="intro">
+<div class="eyebrow">VEXEL TOOLS</div>
+<h1>Game ZIP Builder</h1>
+<p>Generate the <code>info.json</code> file that describes a game package. Add the downloaded file to the root of your game's ZIP.</p>
+</div>
+<div class="layout">
+<section class="panel">
+<h2>Game information</h2>
+<p>These details become the package metadata.</p>
+<div class="field-grid">
+<div class="field"><label for="name">Game name <span class="required">*</span></label><input id="name" value="My Game" required></div>
+<div class="field"><label for="id">Game ID <span class="required">*</span></label><input id="id" value="my-game" required></div>
+<div class="field"><label for="version">Version</label><input id="version" value="1.0.0"></div>
+<div class="field"><label for="author">Author</label><input id="author" placeholder="Game creator"></div>
+<div class="field"><label for="favicon">Favicon filename</label><input id="favicon" value="favicon.png"></div>
+<div class="field"><label for="entryPoint">Entry point</label><input id="entryPoint" value="index.html"></div>
+<div class="field" style="grid-column:1/-1"><label for="description">Description</label><textarea id="description" placeholder="What is this game about?"></textarea></div>
+</div>
+<label>Age restriction</label>
+<div class="checks"><label class="check"><input id="adult" type="checkbox"> 18+ content</label></div>
+<label>Input support</label>
+<div class="checks">
+<label class="check"><input type="checkbox" name="input" value="touch" checked> Touch</label>
+<label class="check"><input type="checkbox" name="input" value="keyboard"> Keyboard</label>
+<label class="check"><input type="checkbox" name="input" value="mouse"> Mouse</label>
+<label class="check"><input type="checkbox" name="input" value="partial"> Partial</label>
+</div>
+<label>Platforms</label>
+<div class="checks">
+<label class="check"><input type="checkbox" name="platform" value="ios" checked> iOS</label>
+<label class="check"><input type="checkbox" name="platform" value="ipados" checked> iPadOS</label>
+</div>
+<div class="actions"><button class="primary" id="download">Download info.json</button><button id="reset" type="button">Reset</button></div>
+<p class="note">The favicon file itself must also be inside the ZIP. Its filename here must match the file in the archive. Keep <code>info.json</code>, the favicon, and the entry point at the package root unless their paths say otherwise.</p>
+</section>
+<section class="panel">
+<div class="preview-head"><div><h2>Live JSON preview</h2><p>Updates as you edit.</p></div><button id="copy" type="button">Copy</button></div>
+<pre id="output" aria-live="polite"></pre>
+<p class="note">This builder creates metadata only. It does not upload your game or verify its contents. Vexel will validate the package when importing it.</p>
+</section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const slugify = value => value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+let idTouched = false;
+$("id").addEventListener("input",()=>idTouched=true);
+function collect(){
+ const name=$("name").value.trim();
+ if(!idTouched) $("id").value=slugify(name);
+ return {
+  schemaVersion:1,
+  id:$("id").value.trim(),
+  name,
+  version:$("version").value.trim()||"1.0.0",
+  description:$("description").value.trim(),
+  author:$("author").value.trim(),
+  favicon:$("favicon").value.trim()||"favicon.png",
+  entryPoint:$("entryPoint").value.trim()||"index.html",
+  is18Plus:$("adult").checked,
+  inputSupport:[...document.querySelectorAll('input[name="input"]:checked')].map(x=>x.value),
+  platforms:[...document.querySelectorAll('input[name="platform"]:checked')].map(x=>x.value)
+ };
+}
+function update(){ $("output").textContent=JSON.stringify(collect(),null,2); }
+document.querySelectorAll("input,textarea").forEach(el=>el.addEventListener("input",update));
+document.querySelectorAll('input[type="checkbox"]').forEach(el=>el.addEventListener("change",update));
+$("download").addEventListener("click",()=>{
+ const data=collect();
+ if(!data.name||!data.id){alert("Add a game name and ID first.");return;}
+ if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.id)){alert("Use a lowercase ID with letters, numbers, and hyphens.");return;}
+ const blob=new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="info.json";a.click();URL.revokeObjectURL(url);
+});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("output").textContent);$("copy").textContent="Copied";setTimeout(()=>$("copy").textContent="Copy",1400);}catch{alert("Clipboard access was blocked. Select and copy the preview instead.");}});
+$("reset").addEventListener("click",()=>{ $("name").value="My Game";$("id").value="my-game";idTouched=false;$("version").value="1.0.0";$("author").value="";$("favicon").value="favicon.png";$("entryPoint").value="index.html";$("description").value="";$("adult").checked=false;document.querySelectorAll('input[name="input"]').forEach(x=>x.checked=x.value==="touch");document.querySelectorAll('input[name="platform"]').forEach(x=>x.checked=true);update();});
+update();
+</script>
+</body>
+</html>
