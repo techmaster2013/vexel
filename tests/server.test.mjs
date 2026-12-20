@@ -24,7 +24,33 @@ async function request(path, data, session = cookie, headers = {}) {
 }
 before(async () => {
   const content = join(tmp, "content");
+  const downloadRoot = join(tmp, "downloads");
   mkdirSync(content, { recursive: true });
+  mkdirSync(join(downloadRoot, "sample-game"), { recursive: true });
+  writeFileSync(join(downloadRoot, "sample-game", "1.0.0.zip"), Buffer.from("test-zip"));
+  writeFileSync(
+    join(downloadRoot, "manifest.json"),
+    JSON.stringify({
+      schemaVersion: 1,
+      catalogVersion: "1.0.0",
+      updatedAt: "2026-12-20T00:00:00Z",
+      games: [{
+        id: "sample-game",
+        title: "Sample Game",
+        version: "1.0.0",
+        ageRating: "everyone",
+        platforms: ["ios", "ipados"],
+        inputSupport: ["touch"],
+        entryPoint: "index.html",
+        package: {
+          format: "zip",
+          url: "/downloads/sample-game/1.0.0.zip",
+          sizeBytes: 8,
+          sha256: "a".repeat(64)
+        }
+      }]
+    })
+  );
   writeFileSync(
     join(content, "manifest.json"),
     JSON.stringify(
@@ -45,6 +71,7 @@ before(async () => {
       PUBLIC_ORIGIN: origin,
       DATABASE_PATH: database,
       GAME_CONTENT_DIR: join(tmp, "content"),
+      DOWNLOAD_CONTENT_DIR: downloadRoot,
       ADMIN_USERNAMES: "qa_admin",
       WISP_ALLOWED_ORIGINS: "https://techmaster2013.github.io",
       FEEDBACK_DRAFT_ONLY: "true",
@@ -73,6 +100,18 @@ test("catalog serves the configured separate content directory and JSON MIME", a
     assert.match(await response.text(), /<script>/);
   }
 });
+test("Mini download catalog serves metadata and ZIP packages", async () => {
+  const { r, b } = await request("/api/mini/downloads");
+  assert.equal(r.status, 200);
+  assert.equal(b.schemaVersion, 1);
+  assert.equal(b.games.length, 1);
+  assert.equal(b.games[0].id, "sample-game");
+  const response = await fetch(origin + b.games[0].package.url);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "application/zip");
+  assert.equal(await response.text(), "test-zip");
+});
+
 test("account, preferences, economy, authorization, and session lifecycle", async () => {
   let x = await request("/api/register", {
     username: "qa_admin",
