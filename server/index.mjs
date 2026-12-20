@@ -2,6 +2,7 @@ import {createDiscordBridge,mintFirebaseToken} from "./discord-bridge.mjs";
 import {probeExternalGame} from "./block-probe.mjs";
 import { attachProxyTransport } from "./proxy-transport.mjs";
 import { cleanPreferences } from "./preferences.mjs";
+import { readDownloadManifest } from "./downloads.mjs";
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
@@ -26,6 +27,7 @@ const builtinWisp = env.BUILTIN_WISP !== "false";
 const wispUrl =
   env.WISP_URL || (builtinWisp ? origin.replace(/^http/, "ws") + "/wisp/" : "");
 const games = resolve(root, env.GAME_CONTENT_DIR || "games");
+const downloads = resolve(root, env.DOWNLOAD_CONTENT_DIR || "downloads");
 const db = openStore(resolve(root, env.DATABASE_PATH || "data/vexel.sqlite"));
 const admins = (env.ADMIN_USERNAMES || "")
   .toLowerCase()
@@ -131,6 +133,7 @@ const mime = {
   ".ttf": "font/ttf",
   ".woff2": "font/woff2",
   ".txt": "text/plain",
+  ".zip": "application/zip",
 };
 async function file(res, base, path) {
   const target = resolve(base, "." + path);
@@ -195,6 +198,8 @@ export const server = createServer(async (req, res) => {
       if(!target)fail(400,'This game is hosted locally.');
       return json(res,await probeExternalGame(target));
     }
+    if (path === "/api/mini/downloads")
+      return json(res, await readDownloadManifest(resolve(downloads, "manifest.json")));
     if (path === "/api/catalog") return json(res, await catalog());
     if (path === "/api/me") return json(res, { user: me(user(req)) });
     if (path.startsWith("/auth/")) {
@@ -472,6 +477,8 @@ export const server = createServer(async (req, res) => {
     if (path === "/api/proxy-config") return json(res, { wisp: wispUrl });
     if (path.startsWith("/games/"))
       return await file(res, games, decodeURIComponent(path.slice(6)));
+    if (path.startsWith("/downloads/"))
+      return await file(res, downloads, decodeURIComponent(path.slice(11)));
     if (path === "/LICENSE") return await file(res, root, "/LICENSE");
     if (path === "/")
       return await file(res, resolve(root, "public"), "/index.html");
