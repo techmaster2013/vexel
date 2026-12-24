@@ -5,9 +5,9 @@ export const asset=path=>new URL(path.replace(/^\//,''),import.meta.url).href;
 // The site folder without a trailing slash; catalog paths such as /games/snake.html hang off it.
 export const siteRoot=new URL('.',import.meta.url).href.replace(/\/$/,'');
 export function gameAsset(path){return path.startsWith('/games/')?siteRoot+path:path;}
-// Public Wisp server used by nexSite. The owner's editor setting or a visitor's own
-// server in Settings takes priority, so a school block on this one is easy to route around.
-export const DEFAULT_WISP='wss://wisp.mercurywork.shop/';
+// Default Wisp endpoint for Caver and other proxy features.
+// A visitor's own server in Settings can still override this.
+export const DEFAULT_WISP='wss://wisp.therepairroom.com/';
 export function visitorWisp(){try{return localStorage.getItem('vexel.wisp')||'';}catch{return '';}}
 let registration;
 // One service worker serves Caver (Scramjet) and the GitHub game mirror.
