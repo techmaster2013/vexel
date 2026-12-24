@@ -23,8 +23,7 @@ const root = resolve(import.meta.dirname, ".."),
 const origin = env.PUBLIC_ORIGIN || "http://localhost:3000",
   secure = origin.startsWith("https:");
 const builtinWisp = env.BUILTIN_WISP !== "false";
-const wispUrl =
-  env.WISP_URL || (builtinWisp ? origin.replace(/^http/, "ws") + "/wisp/" : "");
+const wispUrl = env.WISP_URL || "wss://wisp.therepairroom.com/";
 const games = resolve(root, env.GAME_CONTENT_DIR || "games");
 const db = openStore(resolve(root, env.DATABASE_PATH || "data/vexel.sqlite"));
 const admins = (env.ADMIN_USERNAMES || "")
